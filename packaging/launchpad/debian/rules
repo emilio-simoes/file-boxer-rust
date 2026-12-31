@@ -1,0 +1,40 @@
+#!/usr/bin/make -f
+# The builders of Launchpad have no network, so the source package has the crates in the vendor folder, and the
+# compiler in the rust folder.
+
+export PATH := $(CURDIR)/rust/bin:$(PATH)
+export CARGO_HOME = $(CURDIR)/debian/cargo-home
+export CARGO_NET_OFFLINE = true
+export RELEASE_DATE = $(shell dpkg-parsechangelog -STimestamp | xargs -I{} date -u -d @{} +%F)
+
+id = io.github.emilio_simoes.FileBoxer
+package = debian/fileboxer
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Cargo does not accept changes to the files of the vendor folder.
+override_dh_update_autotools_config:
+
+override_dh_auto_build:
+	packaging/build.sh debian/build/app
+	packaging/linux/desktop-files.sh $(id) fileboxer debian/build/share
+
+override_dh_auto_test:
+	cargo test --release --locked --package fileboxer
+
+override_dh_auto_install:
+	mkdir -p $(package)/usr/bin $(package)/usr/lib
+	cp -r debian/build/app $(package)/usr/lib/fileboxer
+	cp -r debian/build/share $(package)/usr/share
+	ln -s ../lib/fileboxer/fileboxer $(package)/usr/bin/fileboxer
+	ln -s ../lib/fileboxer/fbox $(package)/usr/bin/fbox
+
+override_dh_auto_clean:
+	rm -rf target artifacts debian/build debian/cargo-home
+
+# Cargo checks that no file of the vendor folder is missing, and some of them have this extension.
+override_dh_clean:
+	dh_clean -X.orig -X.rej -X.bak

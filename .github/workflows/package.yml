@@ -1,0 +1,298 @@
+name: Package
+
+# Started by hand, it adds the packages to the release of a tag. In a pull request, it only builds and tests them.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of an existing release, such as v1.0.0
+        required: true
+  pull_request:
+    paths:
+      - packaging/**
+      - crates/fileboxer-shell/**
+      - .github/workflows/package.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  REF: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+
+jobs:
+  check:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - name: Check that the tag matches the version
+        if: inputs.tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(packaging/version.sh)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the version of the packages is $version."
+            exit 1
+          fi
+
+  applications:
+    name: Applications for Linux
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # An old system, because the applications do not work where the C library is older than the one here.
+    container: rust:1-bookworm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - run: |
+          apt-get update -qq
+          apt-get install -y -qq libfontconfig-dev libwayland-dev libxcb1-dev libxkbcommon-x11-dev
+      - run: packaging/build.sh artifacts/app
+      # The artifacts do not keep the permissions of the files, but an archive does.
+      - run: tar -C artifacts -cf app.tar app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: applications
+          path: app.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  linux:
+    name: deb and rpm
+    needs: applications
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NFPM_VERSION: 2.49.2
+      NFPM_SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: applications
+      - run: tar -xf app.tar
+      - name: Install nFPM
+        run: |
+          file=nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/$file"
+          echo "$NFPM_SHA256  $file" | sha256sum --check
+          sudo tar -xzf "$file" -C /usr/local/bin nfpm
+      - run: packaging/linux/build.sh app
+      - name: Test the packages in clean systems
+        run: |
+          for system in debian:12 debian:13 ubuntu:24.04; do
+            docker run --rm -v "$PWD:/source:ro" $system bash -euc '
+              apt-get update -qq
+              apt-get install -y -qq /source/artifacts/packages/*.deb xvfb xauth > /dev/null
+              /source/packaging/test.sh fbox "xvfb-run -a fileboxer"
+              apt-get purge -y -qq fileboxer > /dev/null
+              [ ! -e /usr/lib/fileboxer ] && [ ! -L /usr/bin/fbox ]'
+          done
+          docker run --rm -v "$PWD:/source:ro" fedora:latest bash -euc '
+            dnf install -y -q /source/artifacts/packages/*.rpm xorg-x11-server-Xvfb xorg-x11-xauth diffutils > /dev/null
+            /source/packaging/test.sh fbox "xvfb-run -a fileboxer"
+            dnf remove -y -q fileboxer > /dev/null
+            [ ! -e /usr/lib/fileboxer ] && [ ! -L /usr/bin/fbox ]'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  flatpak:
+    name: Flatpak
+    needs: applications
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ID: io.github.emilio_simoes.FileBoxer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: applications
+      - run: tar -xf app.tar
+      - name: Install the tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq flatpak flatpak-builder xvfb xauth
+          flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - run: packaging/flatpak/build.sh app
+      - name: Test the package
+        run: |
+          flatpak install --user --noninteractive artifacts/packages/*.flatpak
+          packaging/test.sh "flatpak run --command=fbox $ID" "xvfb-run -a flatpak run $ID"
+          flatpak kill "$ID" || true
+          flatpak uninstall --user --noninteractive "$ID"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: flatpak
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  snap:
+    name: Snap
+    needs: applications
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: applications
+      - run: tar -xf app.tar
+      - run: packaging/snap/prepare.sh app
+      - uses: canonical/action-build@v1
+        id: build
+        with:
+          path: artifacts/snap
+      - name: Test the package
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          version=$(cat artifacts/snap/files/version)
+          mkdir -p artifacts/packages
+          cp "$SNAP_FILE" "artifacts/packages/fileboxer-$version-linux-x64.snap"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core xvfb xauth
+          sudo snap install --dangerous artifacts/packages/*.snap
+          # The store does this by itself, but not when the snap comes from a file.
+          sudo snap install mesa-2404
+          sudo snap connect fileboxer:gpu-2404 mesa-2404:gpu-2404
+          # The snap cannot read the key that xvfb-run creates in the temporary folder, so the server does not ask for it.
+          packaging/test.sh fileboxer.fbox "xvfb-run -a -s -ac fileboxer"
+          sudo snap remove --purge fileboxer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: snap
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  windows:
+    name: MSI
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - run: rustup update stable --no-self-update
+      - run: packaging/windows/build.sh
+      - name: Install the package
+        shell: pwsh
+        run: |
+          $msi = (Get-Item artifacts/packages/*.msi).FullName
+          $process = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v install.log" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { Get-Content install.log -Tail 80; exit 1 }
+          $folder = "$env:ProgramFiles\FileBoxer"
+          $path = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+          if ($path -notlike "*$folder*") { throw "The PATH does not have $folder." }
+          $command = (Get-Item 'HKLM:\Software\Classes\FileBoxer.VirtualDisk\shell\open\command').GetValue('')
+          if ($command -notlike "*fileboxer.exe*%1*") { throw "The association is wrong: $command" }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\FileBoxer.lnk")) { throw 'There is no shortcut.' }
+      - name: Test the package
+        run: |
+          export PATH="$PATH:/c/Program Files/FileBoxer"
+          packaging/test.sh fbox fileboxer
+      - name: Uninstall the package
+        shell: pwsh
+        run: |
+          $msi = (Get-Item artifacts/packages/*.msi).FullName
+          $process = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /l*v uninstall.log" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { Get-Content uninstall.log -Tail 80; exit 1 }
+          if (Test-Path "$env:ProgramFiles\FileBoxer") { throw 'There are files left.' }
+          if (Test-Path 'HKLM:\Software\Classes\FileBoxer.VirtualDisk') { throw 'The association is still there.' }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - run: rustup update stable --no-self-update
+      - run: packaging/macos/build.sh
+      - name: Test the package
+        run: |
+          sudo installer -pkg artifacts/packages/*.pkg -target /
+          codesign --verify --deep --strict /Applications/FileBoxer.app
+          packaging/test.sh /usr/local/bin/fbox /Applications/FileBoxer.app/Contents/MacOS/fileboxer
+          # The system must know that it opens these files.
+          fbox create "$HOME/test.fbox"
+          open "$HOME/test.fbox"
+          sleep 5
+          pgrep -f FileBoxer.app/Contents/MacOS/fileboxer
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: artifacts/packages/*
+          if-no-files-found: error
+
+  release:
+    name: Add to the release
+    if: inputs.tag
+    needs: [linux, flatpak, snap, windows, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Upload the packages and their checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          cd packages
+          sha256sum fileboxer-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" fileboxer-* SHA256SUMS --clobber
+
+  snap-store:
+    name: Publish to the Snap Store
+    # Only after following docs/publishing.md, which creates the variable and the secret.
+    if: inputs.tag && vars.SNAP_STORE == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: snap
+      - run: sudo snap install snapcraft --classic
+      - run: snapcraft upload --release=stable ./*.snap
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}

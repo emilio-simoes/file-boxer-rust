@@ -1,0 +1,11 @@
+<Project Sdk="WixToolset.Sdk/7.0.1">
+  <PropertyGroup>
+    <!-- The licence of WiX: https://github.com/wixtoolset/wix/blob/main/OSMFEULA.txt -->
+    <AcceptEula>wix7</AcceptEula>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <OutputName>fileboxer-$(Version)-windows-x64</OutputName>
+    <DefineConstants>Version=$(Version);Application=$(Application);Assets=$(MSBuildProjectDirectory)\..\..\crates\fileboxer-desktop\assets</DefineConstants>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+</Project>

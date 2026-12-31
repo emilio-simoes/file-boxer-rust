@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.emilio_simoes.FileBoxer</id>
+  <name>FileBoxer</name>
+  <summary>Keep files in compressed and encrypted virtual disks</summary>
+  <developer id="io.github.emilio_simoes">
+    <name>Emílio Simões</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>FileBoxer keeps files in virtual disks: single files that hold a compressed and encrypted file system.</p>
+    <p>It has a recycle bin, search, backups and defragmentation, and can move files between disks. The fbox command does the same in a terminal.</p>
+  </description>
+  <launchable type="desktop-id">@ID@.desktop</launchable>
+  <icon type="stock">@ID@</icon>
+  <categories>
+    <category>Utility</category>
+    <category>Archiving</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The files of a virtual disk</caption>
+      <image>https://raw.githubusercontent.com/emilio-simoes/file-boxer-rust/main/docs/images/main.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>With dark colours</caption>
+      <image>https://raw.githubusercontent.com/emilio-simoes/file-boxer-rust/main/docs/images/dark.png</image>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://github.com/emilio-simoes/file-boxer-rust</url>
+  <url type="bugtracker">https://github.com/emilio-simoes/file-boxer-rust/issues</url>
+  <url type="vcs-browser">https://github.com/emilio-simoes/file-boxer-rust</url>
+  <provides>
+    <binary>fbox</binary>
+    <mediatype>application/x-fileboxer-disk</mediatype>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

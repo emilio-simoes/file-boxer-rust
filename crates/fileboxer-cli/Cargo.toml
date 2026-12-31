@@ -1,0 +1,27 @@
+[package]
+name = "fileboxer-cli"
+description = "Manages FileBoxer virtual disks from the command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "fbox"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive", "string", "wrap_help"] }
+ctrlc = { version = "3.5", features = ["termination"] }
+fileboxer.workspace = true
+fileboxer-shell.workspace = true
+rpassword = "8"
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

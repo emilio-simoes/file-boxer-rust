@@ -1,0 +1,29 @@
+Source: fileboxer
+Section: utils
+Priority: optional
+Maintainer: Emílio Simões <emilio-simoes@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               libfontconfig-dev,
+               libwayland-dev,
+               libxcb1-dev,
+               libxkbcommon-dev,
+               libxkbcommon-x11-dev,
+               pkgconf,
+               python3
+Standards-Version: 4.7.0
+Homepage: https://github.com/emilio-simoes/file-boxer-rust
+Vcs-Git: https://github.com/emilio-simoes/file-boxer-rust.git
+Vcs-Browser: https://github.com/emilio-simoes/file-boxer-rust
+Rules-Requires-Root: no
+
+Package: fileboxer
+Architecture: amd64
+Depends: ${misc:Depends}, ${shlibs:Depends}, fonts-dejavu-core | fonts-noto-core, libvulkan1, libwayland-client0
+Recommends: mesa-vulkan-drivers, xdg-desktop-portal
+Conflicts: fileboxer-dotnet
+Description: files in compressed and encrypted virtual disks
+ FileBoxer keeps files in virtual disks: single files that hold a compressed
+ and encrypted file system. It has a recycle bin, search, backups and
+ defragmentation, and can move files between disks.
+ .
+ It includes the desktop application and the fbox command.

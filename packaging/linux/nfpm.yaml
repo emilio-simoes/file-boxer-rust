@@ -1,0 +1,65 @@
+name: fileboxer
+arch: amd64
+version: ${VERSION}
+release: 1
+section: utils
+maintainer: Emílio Simões <emilio-simoes@users.noreply.github.com>
+description: |
+  Keeps files in compressed and encrypted virtual disks.
+  It includes the FileBoxer desktop application and the fbox command.
+homepage: https://github.com/emilio-simoes/file-boxer-rust
+license: MIT
+# The .NET version also has a command called fbox.
+conflicts:
+  - fileboxer-dotnet
+
+contents:
+  - src: artifacts/linux/app/
+    dst: /usr/lib/fileboxer
+    type: tree
+  # A tree would also own the folders, which belong to other packages.
+  - src: artifacts/linux/share/applications/io.github.emilio_simoes.FileBoxer.desktop
+    dst: /usr/share/applications/io.github.emilio_simoes.FileBoxer.desktop
+  - src: artifacts/linux/share/metainfo/io.github.emilio_simoes.FileBoxer.metainfo.xml
+    dst: /usr/share/metainfo/io.github.emilio_simoes.FileBoxer.metainfo.xml
+  - src: artifacts/linux/share/mime/packages/io.github.emilio_simoes.FileBoxer.xml
+    dst: /usr/share/mime/packages/io.github.emilio_simoes.FileBoxer.xml
+  - src: artifacts/linux/share/icons/hicolor/scalable/apps/io.github.emilio_simoes.FileBoxer.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/io.github.emilio_simoes.FileBoxer.svg
+  - src: artifacts/linux/share/icons/hicolor/256x256/apps/io.github.emilio_simoes.FileBoxer.png
+    dst: /usr/share/icons/hicolor/256x256/apps/io.github.emilio_simoes.FileBoxer.png
+  - src: /usr/lib/fileboxer/fileboxer
+    dst: /usr/bin/fileboxer
+    type: symlink
+  - src: /usr/lib/fileboxer/fbox
+    dst: /usr/bin/fbox
+    type: symlink
+
+# The application loads Vulkan and Wayland while it is running, so no tool can find them. It does not start without a font.
+overrides:
+  deb:
+    depends:
+      - fonts-dejavu-core | fonts-noto-core
+      - libc6 (>= 2.36)
+      - libgcc-s1
+      - libvulkan1
+      - libwayland-client0
+      - libxcb1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+    recommends:
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal
+  rpm:
+    depends:
+      - dejavu-sans-fonts
+      - glibc >= 2.36
+      - libgcc
+      - vulkan-loader
+      - libwayland-client
+      - libxcb
+      - libxkbcommon
+      - libxkbcommon-x11
+    recommends:
+      - mesa-vulkan-drivers
+      - xdg-desktop-portal

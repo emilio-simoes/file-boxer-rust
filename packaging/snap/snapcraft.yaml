@@ -1,0 +1,68 @@
+name: fileboxer
+title: FileBoxer
+summary: Keep files in compressed and encrypted virtual disks
+description: |
+  FileBoxer keeps files in virtual disks: single files that hold a compressed and encrypted file system.
+  It has a recycle bin, search, backups and defragmentation, and can move files between disks.
+  It includes the desktop application and the command line, which is fileboxer.fbox.
+adopt-info: fileboxer
+license: MIT
+website: https://github.com/emilio-simoes/file-boxer-rust
+source-code: https://github.com/emilio-simoes/file-boxer-rust
+issues: https://github.com/emilio-simoes/file-boxer-rust/issues
+icon: files/share/icons/hicolor/256x256/apps/fileboxer.png
+base: core24
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+
+# The graphics drivers come from another snap: https://github.com/canonical/gpu-snap
+plugs:
+  gpu-2404:
+    interface: content
+    target: $SNAP/gpu-2404
+    default-provider: mesa-2404
+
+apps:
+  fileboxer:
+    command: lib/fileboxer/fileboxer
+    command-chain: [bin/gpu-2404-wrapper]
+    desktop: share/applications/fileboxer.desktop
+    environment:
+      XKB_CONFIG_ROOT: $SNAP/usr/share/X11/xkb
+    plugs: [desktop, desktop-legacy, wayland, x11, opengl, home, removable-media]
+  fbox:
+    command: lib/fileboxer/fbox
+    plugs: [home, removable-media]
+
+parts:
+  fileboxer:
+    plugin: dump
+    source: files
+    organize:
+      app: lib/fileboxer
+    override-pull: |
+      craftctl default
+      craftctl set version="$(cat version)"
+    stage-packages:
+      - libdbus-1-3
+      - libvulkan1
+      - libwayland-client0
+      - libxcb-xkb1
+      - libxcb1
+      - libxkbcommon-x11-0
+      - libxkbcommon0
+      - xkb-data
+    prime:
+      - -version
+
+  gpu-2404:
+    after: [fileboxer]
+    source: https://github.com/canonical/gpu-snap.git
+    plugin: dump
+    override-prime: |
+      craftctl default
+      ${CRAFT_PART_SRC}/bin/gpu-2404-cleanup mesa-2404
+    prime:
+      - bin/gpu-2404-wrapper

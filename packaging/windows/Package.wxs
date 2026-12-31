@@ -1,0 +1,48 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- The upgrade code identifies the application in all its versions, so it must never change. -->
+  <Package Name="FileBoxer" Manufacturer="Emílio Simões" Version="$(Version)" Scope="perMachine"
+           UpgradeCode="0faa4bc4-61ec-4ea2-a074-b76fb969e4df">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of FileBoxer is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="FileBoxer.ico" SourceFile="$(Assets)\fileboxer.ico" />
+    <Property Id="ARPPRODUCTICON" Value="FileBoxer.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/emilio-simoes/file-boxer-rust" />
+    <Feature Id="Main">
+      <ComponentGroupRef Id="Others" />
+      <ComponentRef Id="Desktop" />
+      <ComponentRef Id="CommandLine" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="FileBoxer" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Others" Directory="INSTALLFOLDER">
+      <Files Include="$(Application)\**">
+        <Exclude Files="$(Application)\fileboxer.exe" />
+        <Exclude Files="$(Application)\fbox.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="Desktop" Directory="INSTALLFOLDER">
+      <File Id="fileboxer.exe" Source="$(Application)\fileboxer.exe" KeyPath="yes">
+        <Shortcut Id="StartMenu" Name="FileBoxer" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER"
+                  Icon="FileBoxer.ico" Advertise="yes" />
+      </File>
+      <ProgId Id="FileBoxer.VirtualDisk" Description="FileBoxer virtual disk" Icon="fileboxer.exe" IconIndex="0">
+        <Extension Id="fbox">
+          <Verb Id="open" Command="Open" TargetFile="fileboxer.exe" Argument="&quot;%1&quot;" />
+        </Extension>
+      </ProgId>
+    </Component>
+
+    <Component Id="CommandLine" Directory="INSTALLFOLDER">
+      <File Id="fbox.exe" Source="$(Application)\fbox.exe" KeyPath="yes" />
+      <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last" System="yes" Permanent="no" />
+    </Component>
+
+    <StandardDirectory Id="ProgramMenuFolder" />
+  </Fragment>
+</Wix>

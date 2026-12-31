@@ -1,0 +1,50 @@
+[package]
+name = "fileboxer-desktop"
+description = "Manages FileBoxer virtual disks in a window"
+version.workspace = true
+edition.workspace = true
+# GPUI uses parts of the standard library that are not in the version that the other crates need.
+rust-version = "1.100"
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[[bin]]
+name = "fileboxer"
+path = "src/main.rs"
+
+[features]
+# Drives the application from a script while developing it: see https://gpui-kit.com.
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+directories.workspace = true
+fileboxer.workspace = true
+fileboxer-shell.workspace = true
+futures-channel = "0.3"
+futures-util = "0.3"
+gpui-kit = "1.2"
+icu_collator = "2"
+icu_locale_core = "2"
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+
+[dev-dependencies]
+gpui-kit = { version = "1.2", features = ["test-support"] }
+tempfile.workspace = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[[test]]
+name = "screenshots"
+harness = false
+
+[lints]
+workspace = true

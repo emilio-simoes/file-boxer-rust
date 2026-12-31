@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5a742"/><stop offset="1" stop-color="#e0862a"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9791f"/><stop offset="1" stop-color="#b85f14"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fb1ff"/><stop offset="1" stop-color="#2f74d8"/>
+    </linearGradient>
+  </defs>
+  <!-- The inside of the box -->
+  <path d="M128 78 L232 118 L128 160 L24 118 Z" fill="#7c4110"/>
+  <!-- The files -->
+  <g stroke-linejoin="round">
+    <path d="M62 34 a8 8 0 0 1 9 -7 l52 7 l20 25 l-12 92 l-82 -30 Z" fill="#dfe8f5"/>
+    <path d="M123 34 l20 25 l-23 -3 Z" fill="#b4c6e0"/>
+    <path d="M126 24 a8 8 0 0 1 8 -8 h46 l24 24 v88 l-78 30 Z" fill="url(#blue)"/>
+    <path d="M180 16 l24 24 h-24 Z" fill="#c4dfff"/>
+    <path d="M144 58 h42 M144 74 h42" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>
+    <path d="M76 58 l30 4 M73 74 l40 5" stroke="#8fa6c6" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- The sides -->
+  <path d="M24 118 L128 160 V246 L31 205 a11 11 0 0 1 -7 -10 Z" fill="url(#left)"/>
+  <path d="M232 118 L128 160 V246 L225 205 a11 11 0 0 0 7 -10 Z" fill="url(#right)"/>
+  <!-- The flaps -->
+  <path d="M24 118 L128 160 L104 184 L5 143 a4 4 0 0 1 -1 -7 Z" fill="#ffc470"/>
+  <path d="M232 118 L128 160 L152 184 L251 143 a4 4 0 0 0 1 -7 Z" fill="#f0983a"/>
+  <!-- The lock -->
+  <path d="M112 196 v-12 a16 16 0 0 1 32 0 v12" fill="none" stroke="#25344d" stroke-width="9"/>
+  <rect x="101" y="192" width="54" height="44" rx="9" fill="#2f4466"/>
+  <path d="M128 205 a6.500 6.500 0 0 1 3.500 12 l2 10 h-11 l2 -10 a6.500 6.500 0 0 1 3.500 -12 Z" fill="#ffd891"/>
+</svg>

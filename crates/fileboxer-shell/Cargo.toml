@@ -1,0 +1,22 @@
+[package]
+name = "fileboxer-shell"
+description = "Integrates the FileBoxer applications with the desktop of the operating system"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[target.'cfg(target_os = "linux")'.dependencies]
+directories.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+windows-sys = { version = "0.61", features = ["Win32_UI_Shell"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

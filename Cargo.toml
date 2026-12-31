@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = ["crates/fileboxer", "crates/fileboxer-cli", "crates/fileboxer-desktop", "crates/fileboxer-shell"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+authors = ["Emílio Simões"]
+repository = "https://github.com/emilio-simoes/file-boxer-rust"
+
+[workspace.dependencies]
+directories = "6"
+fileboxer = { path = "crates/fileboxer", version = "1.0.0" }
+fileboxer-shell = { path = "crates/fileboxer-shell" }
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Deriving keys is too slow without optimising the cryptography.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

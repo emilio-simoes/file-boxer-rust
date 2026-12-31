@@ -1,0 +1,35 @@
+[package]
+name = "fileboxer"
+description = "A virtual file system stored in a single file, with optional compression and authenticated encryption."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/fileboxer"
+readme = "README.md"
+keywords = ["virtual-file-system", "container", "encryption", "compression", "archive"]
+categories = ["filesystem", "cryptography", "compression"]
+
+[dependencies]
+aes-gcm = { version = "0.11", features = ["zeroize"] }
+brotli = "9"
+chacha20poly1305 = "0.11"
+crc32c = "0.6"
+fancy-regex = "0.22"
+getrandom = "0.4"
+hkdf = "0.13"
+jiff = "1"
+pbkdf2 = "0.13"
+sha2 = "0.11"
+unicode-normalization = "0.1"
+uuid = "1"
+zeroize = "1"
+zstd = "0.14"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

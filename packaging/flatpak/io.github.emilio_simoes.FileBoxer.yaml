@@ -1,0 +1,29 @@
+# For the bundle in the releases. Flathub needs another one, that builds the source: see docs/publishing.md.
+id: io.github.emilio_simoes.FileBoxer
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: fileboxer
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # The disks can be anywhere, and the fbox command receives paths instead of using file pickers.
+  - --filesystem=host
+modules:
+  - name: fileboxer
+    buildsystem: simple
+    build-options:
+      # The files are already built.
+      no-debuginfo: true
+      strip: false
+    build-commands:
+      - mkdir -p /app/bin /app/lib /app/share
+      - cp -r app /app/lib/fileboxer
+      - cp -r share/. /app/share
+      - ln -s /app/lib/fileboxer/fileboxer /app/bin/fileboxer
+      - ln -s /app/lib/fileboxer/fbox /app/bin/fbox
+    sources:
+      - type: dir
+        path: ../../artifacts/flatpak/files

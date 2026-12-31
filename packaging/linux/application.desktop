@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=FileBoxer
+Comment=Keep files in a compressed and encrypted virtual disk
+Comment[es]=Guarde ficheros en un disco virtual comprimido y cifrado
+Comment[fr]=Conservez des fichiers dans un disque virtuel compressé et chiffré
+Comment[pt]=Guarde ficheiros num disco virtual comprimido e encriptado
+Exec=@COMMAND@ %F
+Icon=@ID@
+Terminal=false
+Categories=Utility;Archiving;
+MimeType=application/x-fileboxer-disk;
+StartupWMClass=io.github.emilio_simoes.FileBoxer
