@@ -52,6 +52,19 @@ impl MenuState {
         item(tr(key), command.action()).disabled(!is_enabled)
     }
 
+    /// The position of the menu that Alt and a letter open.
+    pub fn position_of(&self, letter: &str) -> Option<usize> {
+        // The letters are in the order of the menus, and the sixth menu is only there in debug mode.
+        const DEBUG: usize = 5;
+        let position = tr("MenuLetters").chars().position(|item| letter.eq_ignore_ascii_case(&item.to_string()))?;
+        match position {
+            DEBUG if !self.debug_mode => None,
+            position if position > DEBUG && !self.debug_mode => Some(position - 1),
+            position => Some(position),
+        }
+        .filter(|position| self.menus().get(*position).is_some_and(|menu| !menu.disabled))
+    }
+
     /// Creates the menus.
     pub fn menus(&self) -> Vec<Menu> {
         use AppCommand as A;
