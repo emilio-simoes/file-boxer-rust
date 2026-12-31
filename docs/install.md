@@ -40,8 +40,8 @@ sudo snap install --dangerous fileboxer-<version>-linux-x64.snap
 
 `--dangerous` only means that the snap does not come from the store.
 
-In the window, Alt or F10 goes to the menus, and the arrows move in them. Alt and a letter open a menu, such as Alt+F for the first one in
-English.
+In the window, Alt or F10 goes to the menus, and the arrows move in them. Alt and a letter open a menu, such as Alt+F for
+the first one in English. In an open menu, type the first letters of an entry to select it, and press Enter.
 
 Flatpak and Snap have another name for the command:
 
