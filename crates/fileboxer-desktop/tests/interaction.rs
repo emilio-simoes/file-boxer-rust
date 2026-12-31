@@ -478,3 +478,30 @@ async fn the_menus_work_with_the_keyboard(cx: &mut TestAppContext) {
     }
     assert_eq!(screen.disk.selected(cx).len(), 4);
 }
+
+#[cfg(not(target_os = "macos"))]
+#[gpui_kit::test]
+async fn alt_and_a_letter_open_a_menu(cx: &mut TestAppContext) {
+    let screen = Screen::new(cx).await;
+    for key in ["alt-e", "down", "enter"] {
+        screen.press(key, cx);
+    }
+    assert_eq!(screen.disk.selected(cx).len(), 4);
+
+    // The first letters of an entry choose it.
+    screen.disk.select(&[], cx);
+    for key in ["alt-e", "s", "e", "l", "enter"] {
+        screen.press(key, cx);
+    }
+    assert_eq!(screen.disk.selected(cx).len(), 4);
+
+    // The letters are those of the language, and count the menus that are not there.
+    screen.desktop.update_settings(|settings| settings.language = Some(Language::Portuguese), cx);
+    let shows_about = |cx: &mut TestAppContext| {
+        screen.with(cx, |window, _| !window.find_all_by_label("Sobre o FileBoxer").is_empty())
+    };
+    screen.press("alt-h", cx);
+    assert!(!shows_about(cx));
+    screen.press("alt-a", cx);
+    assert!(shows_about(cx));
+}

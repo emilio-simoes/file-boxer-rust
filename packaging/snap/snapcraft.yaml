@@ -9,6 +9,7 @@ adopt-info: fileboxer
 license: MIT
 website: https://github.com/emilio-simoes/file-boxer-rust
 source-code: https://github.com/emilio-simoes/file-boxer-rust
+contact: https://github.com/emilio-simoes/file-boxer-rust/issues
 issues: https://github.com/emilio-simoes/file-boxer-rust/issues
 icon: files/share/icons/hicolor/256x256/apps/fileboxer.png
 base: core24

@@ -1,12 +1,13 @@
 //! The main window.
 
-use std::{collections::HashMap, path::Path, rc::Rc, time::Duration};
+use std::{collections::HashMap, iter, path::Path, rc::Rc, time::Duration};
 
 use fileboxer::VirtualDisk;
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Decorations, Entity, EntityId, ExternalPaths, FocusHandle,
-    InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Render, ScrollStrategy, SharedString, Size,
-    StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, UniformListScrollHandle, Window, WindowBounds,
+    InteractiveElement as _, IntoElement, Keystroke, KeystrokeEvent, Modifiers, ParentElement as _, Pixels, Render,
+    ScrollStrategy, SharedString, Size, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
+    UniformListScrollHandle, Window, WindowBounds,
     assets::IconName,
     component::{
         ActiveTheme as _, Disableable as _, GlobalState, Sizable as _, StyledExt as _, TitleBar, WindowExt as _,
@@ -79,6 +80,9 @@ impl MainView {
             cx.observe_window_bounds(window, |_, window, cx| Self::draw_again(window, cx)).detach();
             Self::draw_again(window, cx);
         }
+        if !cfg!(target_os = "macos") {
+            cx.observe_keystrokes(Self::open_menu).detach();
+        }
         cx.on_focus_lost(window, |this, window, cx| this.restore_focus(window, cx)).detach();
         let this = cx.weak_entity();
         window.on_window_should_close(cx, move |window, cx| {
@@ -124,6 +128,31 @@ impl MainView {
         cx.defer_in(window, Self::update);
         window.focus(&this.focus, cx);
         this
+    }
+
+    /// Opens a menu with Alt and its letter.
+    ///
+    /// The menu bar of GPUI Component has no letters, so this presses the keys that it knows.
+    fn open_menu(&mut self, event: &KeystrokeEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let is_in_menu =
+            event.context_stack.iter().any(|item| item.contains("PopupMenu") || item.contains("AppMenuBar"));
+        if event.keystroke.modifiers != Modifiers::alt()
+            || event.action.is_some()
+            || is_in_menu
+            || window.has_active_dialog(cx)
+        {
+            return;
+        }
+        let Some(position) = self.menus.as_ref().and_then(|menus| menus.position_of(&event.keystroke.key)) else {
+            return;
+        };
+        cx.stop_propagation();
+        window.defer(cx, move |window, cx| {
+            let keys = iter::once("f10").chain(iter::repeat_n("right", position)).chain(iter::once("down"));
+            for key in keys.filter_map(|key| Keystroke::parse(key).ok()) {
+                window.dispatch_keystroke(key, cx);
+            }
+        });
     }
 
     /// Draws the window again when its size settles.
