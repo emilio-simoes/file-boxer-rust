@@ -172,7 +172,7 @@ mod tests {
         assert!(association.is_associated());
         assert_eq!(fs::read_to_string(association.icon_file()).unwrap(), "icon");
         let desktop_file = fs::read_to_string(association.desktop_file()).unwrap();
-        assert!(desktop_file.contains(&format!("Exec=\"{}\" %f\n", application.display())));
+        assert!(desktop_file.contains(&format!("Exec={} %f\n", quote(application.to_str().unwrap()))));
 
         let defaults = folder.path().join("configuration/mimeapps.list");
         write(&defaults, &format!("[Default Applications]\n{MIME_TYPE}=fileboxer.desktop\ntext/plain=a.desktop\n"))
